@@ -3,6 +3,12 @@ import { InstrumentType } from '@prisma/client';
 
 export class InstrumentResponseDto {
   @ApiProperty({
+    example: 15,
+    description: 'Instrument identifier',
+  })
+  id: number;
+
+  @ApiProperty({
     example: 'GGAL',
   })
   ticker: string;

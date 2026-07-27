@@ -15,6 +15,7 @@ export class InstrumentsService {
 
     return {
       data: items.map((instrument) => ({
+        id: instrument.id,
         ticker: instrument.ticker,
         name: instrument.name,
         type: instrument.type,
