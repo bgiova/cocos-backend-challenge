@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
+
 import { InstrumentsController } from './instruments.controller';
+import { InstrumentsRepository } from './instruments.repository';
 import { InstrumentsService } from './instruments.service';
 
 @Module({
   controllers: [InstrumentsController],
-  providers: [InstrumentsService],
+  providers: [InstrumentsRepository, InstrumentsService],
+  exports: [InstrumentsService],
 })
 export class InstrumentsModule {}

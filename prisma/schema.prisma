@@ -7,44 +7,80 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model instruments {
-  id         Int          @id @default(autoincrement())
-  ticker     String?      @db.VarChar(10)
-  name       String?      @db.VarChar(255)
-  type       String?      @db.VarChar(10)
-  marketdata marketdata[]
-  orders     orders[]
+enum InstrumentType {
+  STOCK
+  CURRENCY
 }
 
-model marketdata {
-  id            Int          @id @default(autoincrement())
-  instrumentid  Int?
-  high          Decimal?     @db.Decimal(10, 2)
-  low           Decimal?     @db.Decimal(10, 2)
-  open          Decimal?     @db.Decimal(10, 2)
-  close         Decimal?     @db.Decimal(10, 2)
-  previousclose Decimal?     @db.Decimal(10, 2)
-  date          DateTime?    @db.Date
-  instruments   instruments? @relation(fields: [instrumentid], references: [id], onDelete: NoAction, onUpdate: NoAction)
+enum OrderType {
+  MARKET
+  LIMIT
 }
 
-model orders {
-  id           Int          @id @default(autoincrement())
-  instrumentid Int?
-  userid       Int?
-  size         Int?
-  price        Decimal?     @db.Decimal(10, 2)
-  type         String?      @db.VarChar(10)
-  side         String?      @db.VarChar(10)
-  status       String?      @db.VarChar(20)
-  datetime     DateTime?    @db.Timestamp(6)
-  instruments  instruments? @relation(fields: [instrumentid], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  users        users?       @relation(fields: [userid], references: [id], onDelete: NoAction, onUpdate: NoAction)
+enum OrderSide {
+  BUY
+  SELL
+  CASH_IN
+  CASH_OUT
 }
 
-model users {
+enum OrderStatus {
+  NEW
+  FILLED
+  CANCELLED
+  REJECTED
+}
+
+model Instrument {
+  id        Int            @id @default(autoincrement())
+  ticker    String         @unique @db.VarChar(10)
+  name      String         @db.VarChar(255)
+  type      InstrumentType
+  createdAt DateTime       @default(now()) @db.Timestamp(6)
+
+  marketData MarketData[]
+  orders     Order[]
+}
+
+model MarketData {
   id            Int      @id @default(autoincrement())
-  email         String?  @db.VarChar(255)
-  accountnumber String?  @db.VarChar(20)
-  orders        orders[]
+  instrumentId  Int
+  high          Decimal  @db.Decimal(10, 2)
+  low           Decimal  @db.Decimal(10, 2)
+  open          Decimal  @db.Decimal(10, 2)
+  close         Decimal  @db.Decimal(10, 2)
+  previousClose Decimal  @db.Decimal(10, 2)
+  date          DateTime @db.Date
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@unique([instrumentId, date])
+  @@index([instrumentId, date])
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  instrumentId Int
+  userId       Int
+  size         Int
+  price        Decimal     @db.Decimal(10, 2)
+  type         OrderType
+  side         OrderSide
+  status       OrderStatus
+  createdAt    DateTime    @default(now()) @db.Timestamp(6)
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([instrumentId])
+  @@index([userId])
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique @db.VarChar(255)
+  accountNumber String   @unique @db.VarChar(20)
+  createdAt     DateTime @default(now()) @db.Timestamp(6)
+
+  orders Order[]
 }
