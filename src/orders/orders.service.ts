@@ -3,38 +3,52 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderType, Prisma } from '@prisma/client';
+import { OrderSide, OrderStatus, OrderType } from '@prisma/client';
+import { PortfolioService } from '@/portfolio/portfolio.service';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { CreateOrderData } from './interfaces/create-order-data.interface';
 import { OrdersRepository } from './orders.repository';
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly ordersRepository: OrdersRepository) {}
+  constructor(
+    private readonly ordersRepository: OrdersRepository,
+    private readonly portfolioService: PortfolioService,
+  ) {}
 
   async create(createOrderDto: CreateOrderDto) {
     this.validateRequest(createOrderDto);
 
-    const instrument = await this.getInstrumentOrThrow(
-      createOrderDto.instrumentId,
-    );
+    await this.getInstrumentOrThrow(createOrderDto.instrumentId);
+    await this.getUserOrThrow(createOrderDto.userId);
 
-    const user = await this.getUserOrThrow(createOrderDto.userId);
-
-    const marketPrice = await this.getMarketPriceOrThrow(instrument.id);
-
-    const executionPrice = this.resolveExecutionPrice(
-      createOrderDto,
-      marketPrice,
-    );
+    const executionPrice =
+      createOrderDto.type === OrderType.MARKET
+        ? await this.getMarketPriceOrThrow(createOrderDto.instrumentId)
+        : this.resolveExecutionPrice(createOrderDto);
 
     const size = this.resolveOrderSize(createOrderDto, executionPrice);
 
-    return createOrderDto;
+    const status = await this.determineOrderStatus(
+      createOrderDto,
+      size,
+      executionPrice,
+    );
+
+    const order = this.buildOrderToCreate(
+      createOrderDto,
+      size,
+      executionPrice,
+      status,
+    );
+
+    return this.ordersRepository.create(order);
   }
 
   private validateRequest(dto: CreateOrderDto): void {
     this.validateSizeOrAmount(dto);
     this.validateOrderType(dto);
+    this.validateOrderSide(dto);
   }
 
   private validateSizeOrAmount(dto: CreateOrderDto): void {
@@ -60,6 +74,12 @@ export class OrdersService {
     }
   }
 
+  private validateOrderSide(dto: CreateOrderDto): void {
+    if (dto.side !== OrderSide.BUY && dto.side !== OrderSide.SELL) {
+      throw new BadRequestException('Only BUY and SELL orders are supported.');
+    }
+  }
+
   private async getInstrumentOrThrow(id: number) {
     const instrument = await this.ordersRepository.findInstrumentById(id);
 
@@ -80,9 +100,7 @@ export class OrdersService {
     return user;
   }
 
-  private async getMarketPriceOrThrow(
-    instrumentId: number,
-  ): Promise<Prisma.Decimal> {
+  private async getMarketPriceOrThrow(instrumentId: number): Promise<number> {
     const marketData =
       await this.ordersRepository.findLatestMarketData(instrumentId);
 
@@ -92,15 +110,15 @@ export class OrdersService {
       );
     }
 
-    return marketData.close;
+    return marketData.close.toNumber();
   }
 
   private resolveExecutionPrice(
     dto: CreateOrderDto,
-    marketPrice: Prisma.Decimal,
+    marketPrice?: number,
   ): number {
     if (dto.type === OrderType.MARKET) {
-      return marketPrice.toNumber();
+      return marketPrice!;
     }
 
     return dto.price!;
@@ -115,5 +133,62 @@ export class OrdersService {
     }
 
     return Math.floor(dto.amount! / executionPrice);
+  }
+
+  private async determineOrderStatus(
+    dto: CreateOrderDto,
+    size: number,
+    executionPrice: number,
+  ): Promise<OrderStatus> {
+    if (dto.type === OrderType.LIMIT) {
+      return OrderStatus.NEW;
+    }
+
+    const orderAmount = this.getOrderAmount(size, executionPrice);
+
+    switch (dto.side) {
+      case OrderSide.BUY: {
+        const hasEnoughCash = await this.portfolioService.hasEnoughCash(
+          dto.userId,
+          orderAmount,
+        );
+
+        return hasEnoughCash ? OrderStatus.FILLED : OrderStatus.REJECTED;
+      }
+
+      case OrderSide.SELL: {
+        const hasEnoughShares = await this.portfolioService.hasEnoughShares(
+          dto.userId,
+          dto.instrumentId,
+          size,
+        );
+
+        return hasEnoughShares ? OrderStatus.FILLED : OrderStatus.REJECTED;
+      }
+
+      default:
+        throw new BadRequestException(`Unsupported order side: ${dto.side}`);
+    }
+  }
+
+  private getOrderAmount(size: number, price: number): number {
+    return size * price;
+  }
+
+  private buildOrderToCreate(
+    dto: CreateOrderDto,
+    size: number,
+    executionPrice: number,
+    status: OrderStatus,
+  ): CreateOrderData {
+    return {
+      userId: dto.userId,
+      instrumentId: dto.instrumentId,
+      side: dto.side,
+      type: dto.type,
+      size,
+      price: executionPrice,
+      status,
+    };
   }
 }
