@@ -11,6 +11,8 @@ docker compose up -d
 
 pnpm install
 
+cp .env.example .env
+
 pnpm prisma generate
 
 pnpm db:setup
@@ -19,10 +21,16 @@ pnpm start:dev
 ```
 
 API:
+
+```text
 http://localhost:3000
+```
 
 Swagger:
+
+```text
 http://localhost:3000/api
+```
 
 ---
 
@@ -82,7 +90,19 @@ cd cocos-challenge
 pnpm install
 ```
 
-## 3. Levantar PostgreSQL
+## 3. Configurar variables de entorno
+
+Copiar el archivo de ejemplo:
+
+```bash
+cp .env.example .env
+```
+
+> En Windows también puede realizarse copiando manualmente `.env.example` como `.env`.
+
+---
+
+## 4. Levantar PostgreSQL
 
 ```bash
 docker compose up -d
@@ -97,7 +117,7 @@ La aplicación utiliza `cocos` como base de desarrollo, mientras que las pruebas
 
 ---
 
-## 4. Generar Prisma Client
+## 5. Generar Prisma Client
 
 ```bash
 pnpm prisma generate
@@ -105,7 +125,7 @@ pnpm prisma generate
 
 ---
 
-## 5. Inicializar las bases de datos
+## 6. Inicializar las bases de datos
 
 El proyecto incluye un conjunto de datos de ejemplo ubicado en:
 
@@ -130,7 +150,7 @@ Los datos iniciales incluidos en prisma/seed.sql permiten probar inmediatamente 
 
 ---
 
-## 6. Ejecutar la aplicación
+## 7. Ejecutar la aplicación
 
 ```bash
 pnpm start:dev
@@ -297,6 +317,14 @@ Cada módulo encapsula una única responsabilidad:
 - Portfolio
 
 Esta organización facilita el mantenimiento y reduce el acoplamiento entre funcionalidades.
+
+---
+
+## Modelo de Datos
+
+Se mantuvo la estructura del modelo propuesta por el challenge, realizando únicamente una adaptación de nomenclatura en el enum `InstrumentType`, reemplazando los valores `ACCIONES` y `MONEDA` por `STOCK` y `CURRENCY` respectivamente.
+
+Este cambio no modifica el comportamiento funcional de la aplicación y busca mantener una nomenclatura consistente con el resto del dominio implementado.
 
 ---
 

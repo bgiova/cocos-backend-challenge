@@ -20,8 +20,8 @@
     "test:e2e": "dotenv -e .env.test -- jest --config ./test/jest-e2e.json",
     "db:init": "prisma migrate deploy",
     "db:init:test": "dotenv -e .env.test -- prisma migrate deploy",
-    "db:seed": "docker cp .\\prisma\\seed.sql cocos-postgres:/seed.sql && docker exec cocos-postgres psql -U postgres -d cocos -f /seed.sql",
-    "db:seed:test": "docker cp .\\prisma\\seed.sql cocos-postgres:/seed.sql && docker exec cocos-postgres psql -U postgres -d cocos_test -f /seed.sql",
+    "db:seed": "docker cp ./prisma/seed.sql cocos-postgres:/seed.sql && docker exec cocos-postgres psql -U postgres -d cocos -f /seed.sql",
+    "db:seed:test": "docker cp ./prisma/seed.sql cocos-postgres:/seed.sql && docker exec cocos-postgres psql -U postgres -d cocos_test -f /seed.sql",
     "db:setup": "pnpm db:init && pnpm db:seed && pnpm db:init:test && pnpm db:seed:test"
   },
   "dependencies": {
