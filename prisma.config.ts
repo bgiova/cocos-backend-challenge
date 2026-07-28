@@ -4,7 +4,7 @@ import 'dotenv/config';
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
-    seed: '',
+    seed: 'tsx prisma/seed.ts',
   },
   engine: 'classic',
   datasource: {

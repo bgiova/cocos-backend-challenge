@@ -2,20 +2,44 @@
 
 Solución del Backend Challenge de Cocos Capital desarrollada con **NestJS**, **TypeScript**, **Prisma ORM** y **PostgreSQL**.
 
-El proyecto implementa una API REST para la gestión de instrumentos financieros, envío de órdenes de compra y venta, y consulta del portfolio de un usuario, respetando las reglas de negocio definidas en el challenge.
+El proyecto implementa una API REST para la consulta de instrumentos financieros, creación de órdenes de compra y venta, y reconstrucción del portfolio de un usuario respetando las reglas de negocio definidas en el challenge.
 
-## Objetivos
+## Quick Start
 
-La solución implementa los requerimientos obligatorios del challenge:
+```bash
+docker compose up -d
+
+pnpm install
+
+pnpm prisma generate
+
+pnpm db:setup
+
+pnpm start:dev
+```
+
+API:
+http://localhost:3000
+
+Swagger:
+http://localhost:3000/api
+
+---
+
+# Funcionalidades
+
+La solución implementa los requerimientos principales del desafío:
 
 - ✅ Búsqueda de instrumentos por ticker o nombre.
 - ✅ Creación de órdenes BUY y SELL.
 - ✅ Soporte para órdenes MARKET y LIMIT.
-- ✅ Cálculo del portfolio del usuario.
 - ✅ Validación de reglas de negocio.
-- ✅ Documentación con Swagger.
+- ✅ Reconstrucción dinámica del portfolio.
+- ✅ Cálculo de costo promedio (Weighted Average Cost).
+- ✅ Cálculo de rendimiento total y rendimiento diario.
+- ✅ Documentación interactiva con Swagger.
 - ✅ Tests End-to-End.
-- ✅ Colección de Postman para probar la API.
+- ✅ Colección de Postman.
 
 ---
 
@@ -32,6 +56,161 @@ La solución implementa los requerimientos obligatorios del challenge:
 | pnpm             | Gestión de dependencias |
 
 ---
+
+# Requisitos
+
+- Node.js 22 o superior
+- pnpm
+- Docker
+- Docker Compose
+
+---
+
+# Instalación
+
+## 1. Clonar el repositorio
+
+```bash
+git clone <repository-url>
+
+cd cocos-challenge
+```
+
+## 2. Instalar dependencias
+
+```bash
+pnpm install
+```
+
+## 3. Levantar PostgreSQL
+
+```bash
+docker compose up -d
+```
+
+El contenedor crea automáticamente dos bases de datos:
+
+- `cocos`
+- `cocos_test`
+
+La aplicación utiliza `cocos` como base de desarrollo, mientras que las pruebas End-to-End utilizan `cocos_test`.
+
+---
+
+## 4. Generar Prisma Client
+
+```bash
+pnpm prisma generate
+```
+
+---
+
+## 5. Inicializar las bases de datos
+
+El proyecto incluye un conjunto de datos de ejemplo ubicado en:
+
+```text
+prisma/seed.sql
+```
+
+Para preparar completamente el entorno de desarrollo y pruebas ejecutar:
+
+```bash
+pnpm db:setup
+```
+
+Este comando:
+
+- Ejecuta las migraciones sobre `cocos`.
+- Carga los datos iniciales en `cocos`.
+- Ejecuta las migraciones sobre `cocos_test`.
+- Carga los mismos datos iniciales en `cocos_test`.
+
+Los datos iniciales incluidos en prisma/seed.sql permiten probar inmediatamente todas las funcionalidades implementadas por la API.
+
+---
+
+## 6. Ejecutar la aplicación
+
+```bash
+pnpm start:dev
+```
+
+La API estará disponible en:
+
+```text
+http://localhost:3000
+```
+
+---
+
+# Documentación
+
+Una vez iniciada la aplicación, la documentación interactiva estará disponible en:
+
+```text
+http://localhost:3000/api
+```
+
+La documentación incluye:
+
+- Endpoints
+- Parámetros
+- DTOs
+- Modelos de respuesta
+- Ejemplos
+- Códigos HTTP
+
+---
+
+# Colección de Postman
+
+El repositorio incluye una colección lista para importar.
+
+Configurar únicamente la variable:
+
+```text
+baseUrl=http://localhost:3000
+```
+
+Incluye ejemplos para:
+
+- Health
+- Instrument Search
+- Orders
+- Portfolio
+
+---
+
+# Tests
+
+Las pruebas End-to-End utilizan la base de datos `cocos_test`, completamente independiente de la utilizada por la aplicación (`cocos`).
+
+Una vez inicializadas ambas bases mediante:
+
+```bash
+pnpm db:setup
+```
+
+Los tests pueden ejecutarse con:
+
+```bash
+pnpm test:e2e
+```
+
+Antes de la entrega se verificó correctamente la ejecución de:
+
+```bash
+pnpm db:setup
+
+pnpm format
+
+pnpm lint
+
+pnpm build
+
+pnpm test:e2e
+```
 
 # Arquitectura
 
@@ -58,12 +237,12 @@ El proyecto sigue una arquitectura modular basada en la separación de responsab
 
 Cada capa posee una única responsabilidad:
 
-- **Controllers** reciben las solicitudes HTTP y validan la entrada.
-- **Services** implementan los casos de uso y las reglas de negocio.
-- **Repositories** encapsulan completamente el acceso a la base de datos mediante Prisma.
-- **DTOs** validan y documentan los contratos de entrada y salida.
+- **Controllers** reciben las solicitudes HTTP, validan la entrada y exponen la API.
+- **Services** implementan la lógica de negocio y los casos de uso.
+- **Repositories** encapsulan completamente el acceso a datos mediante Prisma.
+- **DTOs** definen y validan los contratos de entrada y salida.
 
-Esta separación facilita el mantenimiento, las pruebas y la evolución del sistema. La arquitectura sigue el patrón Repository definido durante el diseño del proyecto.
+Esta separación reduce el acoplamiento entre capas y facilita el mantenimiento, la evolución del proyecto y las pruebas.
 
 ---
 
@@ -94,47 +273,15 @@ src
 └── main.ts
 ```
 
-La organización del proyecto refleja una separación por dominio funcional, donde cada módulo contiene sus propios controladores, servicios, repositorios y modelos de datos.
+Cada módulo contiene sus propios controladores, servicios, repositorios y DTOs, manteniendo una organización basada en dominio funcional.
 
 ---
-
-# Funcionalidades Implementadas
-
-## Instrumentos
-
-Permite buscar instrumentos financieros utilizando ticker y/o nombre mediante filtros y paginación.
-
----
-
-## Órdenes
-
-Permite crear órdenes de compra y venta soportando:
-
-- MARKET
-- LIMIT
-
-Se validan las reglas de negocio antes de persistir la orden, incluyendo disponibilidad de efectivo y tenencia de acciones.
-
----
-
-## Portfolio
-
-Obtiene el estado actual de la cuenta de un usuario incluyendo:
-
-- Dinero disponible.
-- Posiciones abiertas.
-- Cantidad de acciones.
-- Valor de mercado.
-- Rendimiento por posición.
-- Valor total del portfolio.
-
-Toda la información se calcula utilizando las órdenes ejecutadas (`FILLED`) y la información de mercado disponible, tal como lo define el challenge.
 
 # Decisiones de Diseño
 
-Durante el desarrollo se priorizó una solución simple, mantenible y alineada con los requerimientos del challenge, evitando introducir complejidad innecesaria.
+Durante el desarrollo se priorizó una solución simple, mantenible y alineada con los requerimientos del challenge, evitando incorporar complejidad innecesaria.
 
-Las principales decisiones fueron las siguientes.
+Las principales decisiones de diseño fueron las siguientes.
 
 ---
 
@@ -142,73 +289,95 @@ Las principales decisiones fueron las siguientes.
 
 La aplicación se divide en módulos independientes siguiendo la estructura propuesta por NestJS.
 
-Cada módulo encapsula una responsabilidad específica:
+Cada módulo encapsula una única responsabilidad:
 
 - Health
 - Instruments
 - Orders
 - Portfolio
 
-Esto reduce el acoplamiento entre funcionalidades y facilita la evolución del proyecto.
+Esta organización facilita el mantenimiento y reduce el acoplamiento entre funcionalidades.
 
 ---
 
 ## Repository Pattern
 
-Se implementó una capa de repositorios para desacoplar la lógica de negocio del acceso a datos.
+Toda la interacción con la base de datos se realiza mediante una capa de repositorios.
 
-Los servicios nunca interactúan directamente con Prisma; toda operación sobre la base de datos se realiza a través de su correspondiente Repository.
+Los servicios nunca acceden directamente a Prisma, delegando las operaciones de persistencia a su correspondiente Repository.
 
 Este enfoque aporta:
 
 - Separación de responsabilidades.
 - Reutilización de consultas.
-- Mayor facilidad para realizar cambios en la capa de persistencia.
-- Mejor testabilidad.
+- Menor acoplamiento con la tecnología de persistencia.
+- Mayor facilidad para realizar cambios futuros.
 
 ---
 
 ## Validación
 
-Toda la validación de entrada se realiza mediante DTOs utilizando:
+Toda la validación de entrada se implementa mediante DTOs utilizando:
 
 - class-validator
 - class-transformer
 - ValidationPipe global
 
-De esta forma, los datos inválidos son rechazados antes de ingresar a la lógica de negocio.
+Esto garantiza que únicamente datos válidos ingresen a la lógica de negocio.
 
-Además, Swagger utiliza los mismos DTOs para documentar automáticamente la API.
+Los mismos DTOs son utilizados por Swagger para generar automáticamente la documentación de la API.
 
 ---
 
-## Transacciones
+## Portfolio como dato derivado
 
-La creación de órdenes se ejecuta dentro de una transacción de base de datos.
+El portfolio no se almacena como una entidad persistente.
 
-Esto garantiza que todas las operaciones asociadas a una orden se completen de forma atómica.
+Cada consulta reconstruye el estado actual del usuario utilizando exclusivamente el historial de órdenes ejecutadas (`FILLED`) junto con la información de mercado disponible.
 
-Si alguna validación falla, la operación completa se revierte evitando estados inconsistentes.
+Este enfoque evita mantener información duplicada y garantiza consistencia entre las órdenes y el estado del portfolio.
+
+---
+
+## Weighted Average Cost
+
+Para calcular el costo de cada posición se implementó el método **Weighted Average Cost (WAC)**.
+
+Cada posición mantiene internamente:
+
+- Cantidad de acciones.
+- Capital invertido.
+
+Las compras incrementan ambas variables mientras que las ventas reducen únicamente el costo promedio correspondiente a las acciones vendidas.
+
+Esto permite calcular correctamente:
+
+- Average Cost
+- Market Value
+- Total Performance
+
+sin necesidad de persistir información adicional.
 
 ---
 
 ## Cálculo del Portfolio
 
-El portfolio no se almacena como una entidad independiente.
-
-Cada consulta reconstruye el estado actual utilizando el historial de órdenes ejecutadas (`FILLED`) junto con la información de mercado.
-
-Este enfoque evita mantener datos duplicados y garantiza consistencia entre las órdenes y el portfolio.
-
-Para cada instrumento se calcula:
+Para cada posición abierta se calcula dinámicamente:
 
 - Cantidad de acciones.
-- Precio promedio de compra.
-- Valor de mercado.
-- Ganancia/Pérdida.
-- Rendimiento porcentual.
+- Precio promedio de compra (Average Cost).
+- Precio actual.
+- Valor de mercado (Market Value).
+- Rendimiento total (Performance).
+- Rendimiento diario (Daily Performance).
 
-También se calcula el efectivo disponible del usuario.
+Además, para el portfolio completo se calcula:
+
+- Available Cash.
+- Invested Value.
+- Total Portfolio Value.
+
+Todos estos valores se obtienen reconstruyendo el estado del usuario a partir de las órdenes ejecutadas y la información de mercado disponible.
 
 ---
 
@@ -226,15 +395,17 @@ La implementación respeta los estados definidos por el challenge.
 Las reglas implementadas son:
 
 - Las órdenes MARKET se ejecutan inmediatamente (`FILLED`).
-- Las órdenes LIMIT quedan pendientes (`NEW`).
-- Una compra sin fondos suficientes se registra como `REJECTED`.
-- Una venta sin acciones suficientes se registra como `REJECTED`.
+- Las órdenes LIMIT permanecen pendientes (`NEW`).
+- Las compras sin fondos suficientes se registran como `REJECTED`.
+- Las ventas sin tenencias suficientes se registran como `REJECTED`.
+
+De esta forma se preserva el historial completo de operaciones, incluso cuando una orden no puede ejecutarse.
 
 ---
 
 ## Reglas de Negocio
 
-Antes de crear una orden se realizan distintas validaciones.
+Antes de registrar una orden se realizan las validaciones correspondientes.
 
 ### BUY
 
@@ -244,244 +415,141 @@ Se verifica que el usuario disponga del efectivo suficiente para realizar la com
 
 Se verifica que el usuario posea la cantidad de acciones que intenta vender.
 
-En ambos casos, cuando la validación falla, la orden igualmente se registra con estado `REJECTED`, manteniendo el historial completo de operaciones.
+Cuando alguna validación falla, la orden igualmente se registra con estado `REJECTED`, permitiendo conservar el historial completo de intentos de operación.
 
 ---
 
 ## Precio de Mercado
 
-Para las órdenes MARKET se utiliza el último precio disponible (`close`) registrado en la tabla `marketdata`.
+Las órdenes MARKET utilizan el último precio de cierre (`close`) registrado para el instrumento.
 
 Las órdenes LIMIT almacenan el precio indicado por el usuario y permanecen pendientes de ejecución.
 
-No se implementa un motor de matching, ya que el challenge explícitamente indica que no es necesario simular el mercado.
+No se implementa un motor de matching ya que dicho comportamiento se encuentra explícitamente fuera del alcance del challenge.
+
+# Funcionalidades Implementadas
+
+## Instrument Search
+
+Permite buscar instrumentos financieros utilizando ticker y/o nombre.
+
+El endpoint soporta:
+
+- Búsqueda parcial por ticker.
+- Búsqueda parcial por nombre.
+- Paginación mediante `page` y `limit`.
 
 ---
 
-## Documentación
+## Orders
 
-La API se encuentra documentada mediante Swagger.
+Permite registrar órdenes de compra y venta soportando:
 
-Los endpoints, parámetros, DTOs y respuestas pueden explorarse desde:
+- MARKET
+- LIMIT
 
-```text
-http://localhost:3000/api
-```
+Durante la creación de una orden se validan las reglas de negocio correspondientes y se asigna automáticamente el estado inicial de la orden según su tipo y resultado.
 
 ---
 
-## Testing
+## Portfolio
 
-Se implementaron pruebas End-to-End para validar el comportamiento completo de la aplicación.
+Permite consultar el estado actual del portfolio de un usuario.
 
-Los tests verifican:
+La respuesta incluye:
 
-- Creación exitosa de órdenes.
-- Rechazo de órdenes inválidas.
-- Actualización correcta del portfolio.
-- Integración entre controladores, servicios, repositorios y base de datos.
+- Available Cash.
+- Invested Value.
+- Total Portfolio Value.
+- Posiciones abiertas.
+- Average Cost.
+- Market Value.
+- Total Performance.
+- Daily Performance.
 
-Además, el proyecto utiliza una base de datos independiente para testing (`.env.test`), evitando afectar el entorno de desarrollo.
+Toda la información es calculada dinámicamente a partir de las órdenes ejecutadas y la información de mercado.
+
+---
+
+# Testing
+
+El proyecto incluye pruebas End-to-End utilizando Jest y Supertest.
+
+Los tests verifican el comportamiento completo de la aplicación, incluyendo:
+
+- Consulta de instrumentos.
+- Creación de órdenes MARKET.
+- Creación de órdenes LIMIT.
+- Validación de reglas de negocio.
+- Rechazo de operaciones inválidas.
+- Reconstrucción correcta del portfolio.
+
+Las pruebas utilizan la base de datos `cocos_test`, configurada mediante `.env.test` e inicializada con el mismo conjunto de datos de ejemplo que la base de desarrollo (`cocos`). Esto permite ejecutar los tests sin afectar el entorno de desarrollo y garantiza resultados consistentes.
 
 ---
 
 # Decisiones de Alcance
 
-Con el objetivo de mantener el foco en los requerimientos principales del challenge, algunas funcionalidades fueron deliberadamente excluidas.
+Con el objetivo de mantener el foco en los requerimientos del challenge, algunas funcionalidades fueron deliberadamente excluidas.
 
 Entre ellas:
 
 - Autenticación y autorización.
 - Motor de ejecución de órdenes LIMIT.
+- Cancelación de órdenes.
 - WebSockets.
-- Cache.
+- Caché.
 - Rate Limiting.
 - Observabilidad.
 - Procesamiento asíncrono mediante colas.
 - Eventos de dominio.
 
-Estas funcionalidades serían una evolución natural en un entorno de producción, pero exceden el alcance del desafío.
-
-# Cómo ejecutar el proyecto
-
-## Prerrequisitos
-
-Antes de comenzar es necesario contar con:
-
-- Node.js 22 o superior
-- pnpm
-- PostgreSQL
-
----
-
-## Instalación
-
-Instalar las dependencias:
-
-```bash
-pnpm install
-```
-
----
-
-## Configuración
-
-El proyecto utiliza dos archivos de configuración independientes.
-
-### Desarrollo
-
-```text
-.env
-```
-
-### Testing
-
-```text
-.env.test
-```
-
-Ambos archivos deben definir la variable:
-
-```env
-DATABASE_URL="postgresql://..."
-```
-
-Esto permite ejecutar los tests sin afectar la base de datos de desarrollo.
-
----
-
-## Generar Prisma Client
-
-```bash
-pnpm prisma generate
-```
-
----
-
-## Ejecutar migraciones
-
-Durante el desarrollo:
-
-```bash
-pnpm prisma migrate dev
-```
-
-En producción:
-
-```bash
-pnpm prisma migrate deploy
-```
-
----
-
-## Iniciar la aplicación
-
-```bash
-pnpm start:dev
-```
-
-La API quedará disponible en:
-
-```text
-http://localhost:3000
-```
-
----
-
-# Documentación
-
-La documentación interactiva está disponible mediante Swagger.
-
-```text
-http://localhost:3000/api
-```
-
-Swagger documenta automáticamente:
-
-- Endpoints
-- Parámetros
-- DTOs
-- Modelos de respuesta
-- Códigos de estado
-
----
-
-# Tests
-
-Ejecutar las pruebas End-to-End:
-
-```bash
-pnpm test:e2e
-```
-
-Los tests utilizan la configuración de `.env.test`, ejecutándose sobre una base de datos independiente.
-
-Antes de entregar el proyecto también se verificó:
-
-```bash
-pnpm format
-pnpm lint
-pnpm test:e2e
-```
-
-Todos los comandos finalizaron correctamente.
-
----
-
-# Colección de Postman
-
-El repositorio incluye una colección de Postman con ejemplos listos para ejecutar.
-
-Incluye los siguientes endpoints:
-
-- Health
-- Búsqueda de instrumentos
-- Creación de órdenes MARKET
-- Creación de órdenes LIMIT
-- Consulta de portfolio
-
-Solo es necesario importar el archivo:
-
-```text
-Cocos Backend Challenge.postman_collection.json
-```
-
-y configurar la variable:
-
-```text
-baseUrl = http://localhost:3000
-```
+Estas funcionalidades formarían parte de una evolución natural del proyecto en un entorno de producción.
 
 ---
 
 # Posibles Mejoras
 
-En un entorno de producción podrían incorporarse las siguientes funcionalidades:
+En un escenario de producción podrían incorporarse mejoras como:
 
 - Autenticación y autorización.
-- Motor de ejecución para órdenes LIMIT.
-- Cancelación de órdenes.
+- Motor de matching para órdenes LIMIT.
+- Cancelación de órdenes pendientes.
+- Optimistic Locking para escenarios concurrentes.
 - Caché mediante Redis.
 - Procesamiento asíncrono utilizando colas.
+- Arquitectura orientada a eventos.
 - WebSockets para actualización de precios en tiempo real.
 - Rate Limiting.
-- Observabilidad (logs, métricas y trazas).
-- Paginación adicional en endpoints de consulta.
+- Logs estructurados.
+- Métricas y monitoreo.
+- Distributed Tracing.
+- Metadata de paginación en los endpoints de consulta.
 - Optimización de consultas para grandes volúmenes de datos.
 
 ---
 
-# Consideraciones
+# Supuestos
+
+Durante la implementación se asumieron las siguientes condiciones:
+
+- El portfolio se calcula exclusivamente a partir de órdenes con estado `FILLED`.
+- Las órdenes MARKET utilizan el último precio de cierre disponible para el instrumento.
+- Las órdenes LIMIT permanecen en estado `NEW` hasta que sean ejecutadas por un motor de matching (no implementado).
+- El portfolio se reconstruye dinámicamente en cada consulta y no se almacena como una entidad persistente.
+- La información de mercado se considera consistente durante el procesamiento de cada request.
+
+---
+
+# Consideraciones Finales
 
 Durante el desarrollo se priorizaron los siguientes objetivos:
 
-- Código claro y mantenible.
-- Separación de responsabilidades.
-- Consistencia transaccional.
+- Código simple y mantenible.
+- Separación clara de responsabilidades.
 - Validación de reglas de negocio.
+- Consistencia de los datos.
 - Documentación completa.
-- Facilidad para realizar pruebas.
+- Facilidad para ejecutar y probar el proyecto.
 
-El objetivo fue construir una solución simple, robusta y fácilmente extensible, manteniendo el alcance definido por el challenge.
-
----
+El resultado es una solución alineada con los requerimientos del challenge, diseñada para ser fácilmente extensible y servir como una base sólida para futuras funcionalidades.
