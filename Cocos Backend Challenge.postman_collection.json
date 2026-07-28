@@ -1,0 +1,128 @@
+{
+  "info": {
+    "name": "Cocos Backend Challenge",
+    "_postman_id": "cocos-backend-challenge",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "userId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Instruments",
+      "item": [
+        {
+          "name": "Search Instruments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/instruments?search=YPF"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "BUY MARKET",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrumentId\": 15,\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"size\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "SELL MARKET",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrumentId\": 15,\n  \"side\": \"SELL\",\n  \"type\": \"MARKET\",\n  \"size\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "BUY LIMIT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrumentId\": 15,\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"size\": 10,\n  \"price\": 5420.5\n}"
+            }
+          }
+        },
+        {
+          "name": "SELL LIMIT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrumentId\": 15,\n  \"side\": \"SELL\",\n  \"type\": \"LIMIT\",\n  \"size\": 5,\n  \"price\": 5420.5\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Portfolio",
+      "item": [
+        {
+          "name": "Get Portfolio",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/{{userId}}/portfolio"
+          }
+        }
+      ]
+    }
+  ]
+}

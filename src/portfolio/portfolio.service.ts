@@ -49,6 +49,11 @@ export class PortfolioService {
         case OrderSide.BUY: {
           const position = this.ensurePosition(portfolio, order.instrumentId);
 
+          position.investedAmount += this.getOrderAmount(
+            order.size,
+            order.price.toNumber(),
+          );
+
           position.quantity += order.size;
 
           portfolio.cash -= this.getOrderAmount(
@@ -61,6 +66,12 @@ export class PortfolioService {
 
         case OrderSide.SELL: {
           const position = this.ensurePosition(portfolio, order.instrumentId);
+
+          if (position.quantity > 0) {
+            const averageCost = position.investedAmount / position.quantity;
+
+            position.investedAmount -= averageCost * order.size;
+          }
 
           position.quantity -= order.size;
 
@@ -125,6 +136,10 @@ export class PortfolioService {
     let investedValue = 0;
 
     for (const [instrumentId, position] of portfolioState.positions) {
+      if (position.quantity <= 0) {
+        continue;
+      }
+
       const instrument = instrumentsMap.get(instrumentId);
 
       if (!instrument) {
@@ -139,30 +154,39 @@ export class PortfolioService {
 
       const currentPrice = latestMarketData.close.toNumber();
 
-      const marketValue = this.calculateMarketValue(
-        position.quantity,
-        currentPrice,
-      );
+      const marketValue = position.quantity * currentPrice;
 
       investedValue += marketValue;
+
+      const averageCost = position.investedAmount / position.quantity;
 
       positions.push({
         ticker: instrument.ticker,
         name: instrument.name,
         quantity: position.quantity,
-        currentPrice,
-        marketValue,
-        performance: this.calculatePerformance(
-          currentPrice,
-          latestMarketData.previousClose.toNumber(),
+        currentPrice: this.round(currentPrice),
+        averageCost: this.round(averageCost),
+        marketValue: this.round(marketValue),
+        performance: this.round(
+          this.calculateTotalPerformance(marketValue, position.investedAmount),
+        ),
+        dailyPerformance: this.round(
+          this.calculateDailyPerformance(
+            currentPrice,
+            latestMarketData.previousClose.toNumber(),
+          ),
         ),
       });
     }
 
+    const availableCash = this.round(portfolioState.cash);
+    const investedValueRounded = this.round(investedValue);
+    const totalValue = this.round(portfolioState.cash + investedValue);
+
     return {
-      availableCash: portfolioState.cash,
-      investedValue,
-      totalValue: portfolioState.cash + investedValue,
+      availableCash,
+      investedValue: investedValueRounded,
+      totalValue,
       positions,
     };
   }
@@ -176,6 +200,7 @@ export class PortfolioService {
     if (!position) {
       position = {
         quantity: 0,
+        investedAmount: 0,
       };
 
       portfolio.positions.set(instrumentId, position);
@@ -184,11 +209,18 @@ export class PortfolioService {
     return position;
   }
 
-  private calculateMarketValue(quantity: number, currentPrice: number): number {
-    return quantity * currentPrice;
+  private calculateTotalPerformance(
+    marketValue: number,
+    investedAmount: number,
+  ): number {
+    if (investedAmount === 0) {
+      return 0;
+    }
+
+    return ((marketValue - investedAmount) / investedAmount) * 100;
   }
 
-  private calculatePerformance(
+  private calculateDailyPerformance(
     currentPrice: number,
     previousClose: number,
   ): number {
@@ -201,5 +233,9 @@ export class PortfolioService {
 
   private getOrderAmount(size: number, price: number): number {
     return size * price;
+  }
+
+  private round(value: number, decimals = 2): number {
+    return Number(value.toFixed(decimals));
   }
 }

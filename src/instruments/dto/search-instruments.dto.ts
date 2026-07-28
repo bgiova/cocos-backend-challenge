@@ -10,7 +10,7 @@ import {
 export class SearchInstrumentsDto {
   @ApiPropertyOptional({
     description: 'Search by ticker or name',
-    example: 'AAPL',
+    example: 'YPF',
   })
   @IsOptional()
   @IsString()
@@ -20,6 +20,7 @@ export class SearchInstrumentsDto {
   search?: string;
 
   @ApiPropertyOptional({
+    type: Number,
     example: 1,
     default: 1,
     description: 'Page number',
@@ -31,6 +32,7 @@ export class SearchInstrumentsDto {
   page = DEFAULT_PAGE;
 
   @ApiPropertyOptional({
+    type: Number,
     example: 20,
     default: 20,
     description: 'Items per page',
