@@ -7,6 +7,56 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Instrument {
+  id         Int            @id @default(autoincrement())
+  ticker     String         @unique @db.VarChar(10)
+  name       String         @db.VarChar(255)
+  type       InstrumentType
+  createdAt  DateTime       @default(now()) @db.Timestamp(6)
+  marketData MarketData[]
+  orders     Order[]
+}
+
+model MarketData {
+  id            Int        @id @default(autoincrement())
+  instrumentId  Int
+  high          Decimal    @db.Decimal(10, 2)
+  low           Decimal    @db.Decimal(10, 2)
+  open          Decimal    @db.Decimal(10, 2)
+  close         Decimal    @db.Decimal(10, 2)
+  previousClose Decimal    @db.Decimal(10, 2)
+  date          DateTime   @db.Date
+  instrument    Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@unique([instrumentId, date])
+  @@index([instrumentId, date])
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  instrumentId Int
+  userId       Int
+  size         Int
+  price        Decimal     @db.Decimal(10, 2)
+  type         OrderType
+  side         OrderSide
+  status       OrderStatus
+  createdAt    DateTime    @default(now()) @db.Timestamp(6)
+  instrument   Instrument  @relation(fields: [instrumentId], references: [id])
+  user         User        @relation(fields: [userId], references: [id])
+
+  @@index([instrumentId])
+  @@index([userId])
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique @db.VarChar(255)
+  accountNumber String   @unique @db.VarChar(20)
+  createdAt     DateTime @default(now()) @db.Timestamp(6)
+  orders        Order[]
+}
+
 enum InstrumentType {
   STOCK
   CURRENCY
@@ -29,58 +79,4 @@ enum OrderStatus {
   FILLED
   CANCELLED
   REJECTED
-}
-
-model Instrument {
-  id        Int            @id @default(autoincrement())
-  ticker    String         @unique @db.VarChar(10)
-  name      String         @db.VarChar(255)
-  type      InstrumentType
-  createdAt DateTime       @default(now()) @db.Timestamp(6)
-
-  marketData MarketData[]
-  orders     Order[]
-}
-
-model MarketData {
-  id            Int      @id @default(autoincrement())
-  instrumentId  Int
-  high          Decimal  @db.Decimal(10, 2)
-  low           Decimal  @db.Decimal(10, 2)
-  open          Decimal  @db.Decimal(10, 2)
-  close         Decimal  @db.Decimal(10, 2)
-  previousClose Decimal  @db.Decimal(10, 2)
-  date          DateTime @db.Date
-
-  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
-
-  @@unique([instrumentId, date])
-  @@index([instrumentId, date])
-}
-
-model Order {
-  id           Int         @id @default(autoincrement())
-  instrumentId Int
-  userId       Int
-  size         Int
-  price        Decimal     @db.Decimal(10, 2)
-  type         OrderType
-  side         OrderSide
-  status       OrderStatus
-  createdAt    DateTime    @default(now()) @db.Timestamp(6)
-
-  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
-  user       User       @relation(fields: [userId], references: [id], onDelete: Restrict)
-
-  @@index([instrumentId])
-  @@index([userId])
-}
-
-model User {
-  id            Int      @id @default(autoincrement())
-  email         String   @unique @db.VarChar(255)
-  accountNumber String   @unique @db.VarChar(20)
-  createdAt     DateTime @default(now()) @db.Timestamp(6)
-
-  orders Order[]
 }

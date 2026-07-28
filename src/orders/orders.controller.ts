@@ -18,7 +18,7 @@ export class OrdersController {
   @Post(':userId/orders')
   @ApiOperation({
     summary: 'Create a new order',
-    description: 'Creates a BUY, SELL, CASH_IN or CASH_OUT order.',
+    description: 'Creates a BUY or SELL market order.',
   })
   @ApiParam({
     name: 'userId',

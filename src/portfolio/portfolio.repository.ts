@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OrderStatus } from '@prisma/client';
-import { PrismaService } from '@/prisma/prisma.service';
+import { PrismaService } from '@/common/prisma/prisma.service';
 import { InstrumentWithLatestMarketData } from './interfaces/instrument-with-latest-market-data.interface';
 
 @Injectable()
