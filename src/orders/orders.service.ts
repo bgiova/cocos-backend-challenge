@@ -16,11 +16,11 @@ export class OrdersService {
     private readonly portfolioService: PortfolioService,
   ) {}
 
-  async create(createOrderDto: CreateOrderDto) {
+  async create(userId: number, createOrderDto: CreateOrderDto) {
     this.validateRequest(createOrderDto);
 
+    await this.getUserOrThrow(userId);
     await this.getInstrumentOrThrow(createOrderDto.instrumentId);
-    await this.getUserOrThrow(createOrderDto.userId);
 
     const executionPrice =
       createOrderDto.type === OrderType.MARKET
@@ -30,12 +30,14 @@ export class OrdersService {
     const size = this.resolveOrderSize(createOrderDto, executionPrice);
 
     const status = await this.determineOrderStatus(
+      userId,
       createOrderDto,
       size,
       executionPrice,
     );
 
     const order = this.buildOrderToCreate(
+      userId,
       createOrderDto,
       size,
       executionPrice,
@@ -57,7 +59,7 @@ export class OrdersService {
 
     if (hasSize === hasAmount) {
       throw new BadRequestException(
-        'Exactly one of "size" or "amount" must be provided.',
+        'Exactly one of size or amount must be provided.',
       );
     }
   }
@@ -136,6 +138,7 @@ export class OrdersService {
   }
 
   private async determineOrderStatus(
+    userId: number,
     dto: CreateOrderDto,
     size: number,
     executionPrice: number,
@@ -149,7 +152,7 @@ export class OrdersService {
     switch (dto.side) {
       case OrderSide.BUY: {
         const hasEnoughCash = await this.portfolioService.hasEnoughCash(
-          dto.userId,
+          userId,
           orderAmount,
         );
 
@@ -158,7 +161,7 @@ export class OrdersService {
 
       case OrderSide.SELL: {
         const hasEnoughShares = await this.portfolioService.hasEnoughShares(
-          dto.userId,
+          userId,
           dto.instrumentId,
           size,
         );
@@ -176,13 +179,14 @@ export class OrdersService {
   }
 
   private buildOrderToCreate(
+    userId: number,
     dto: CreateOrderDto,
     size: number,
     executionPrice: number,
     status: OrderStatus,
   ): CreateOrderData {
     return {
-      userId: dto.userId,
+      userId: userId,
       instrumentId: dto.instrumentId,
       side: dto.side,
       type: dto.type,

@@ -4,14 +4,6 @@ import { IsEnum, IsInt, IsNumber, IsOptional, Min } from 'class-validator';
 
 export class CreateOrderDto {
   @ApiProperty({
-    description: 'User identifier',
-    example: 1,
-  })
-  @IsInt()
-  @Min(1)
-  userId: number;
-
-  @ApiProperty({
     description: 'Instrument identifier',
     example: 15,
   })
